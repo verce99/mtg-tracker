@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function member() {
+      return signedIn() && exists(/databases/$(database)/documents/members/$(request.auth.uid));
+    }
+    // the group code: written once by whoever creates the group, never readable
+    match /config/secret {
+      allow create: if signedIn() && !exists(/databases/$(database)/documents/config/secret);
+      allow read, update, delete: if false;
+    }
+    // tells the app whether the group already exists
+    match /config/public {
+      allow read: if signedIn();
+      allow create: if signedIn() && !exists(/databases/$(database)/documents/config/public);
+      allow update, delete: if false;
+    }
+    // joining: only with the right code, only for yourself
+    match /members/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || member());
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.code == get(/databases/$(database)/documents/config/secret).data.code;
+      allow update, delete: if false;
+    }
+    // the group's decks and games
+    match /decks/{id} { allow read, write: if member(); }
+    match /games/{id} { allow read, write: if member(); }
+  }
+}
