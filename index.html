@@ -287,17 +287,14 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <button id="menuBtn" aria-label="Menu partita"><img src="icon-192.png" alt=""></button></div>
 <div id="menu" role="dialog" aria-modal="true" aria-label="Menu partita">
   <div class="card">
-    <h2>Partita</h2>
+    <div class="sh2"><h2>Partita</h2><button class="x" id="closeMenu" aria-label="Chiudi">×</button></div>
     <div><h4>Giocatori</h4><div class="seg" id="segN"><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button></div></div>
     <div class="acts">
       <button class="main" id="newGame">Nuova partita</button>
       <button id="rollBtn" style="grid-column:1/-1;background:#f0a93a;color:#111;display:flex;align-items:center;justify-content:center;gap:10px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg>Tira a sorte</button>
-      <button id="backup">Copia di sicurezza</button>
-      <button id="restore">Ripristina copia</button>
-      <button id="account" style="grid-column:1/-1">Account</button>
-      <button id="openStats">Mazzi e statistiche</button>
+      <button id="openStats" style="grid-column:1/-1">Mazzi e statistiche</button>
       <button id="undo">Annulla ultima azione</button>
-      <button id="closeMenu">Chiudi</button>
+      <button id="account">Account</button>
     </div>
     <p class="note">Tocca a sinistra o a destra della vita per −1 / +1, tieni premuto per −10 / +10. Scorri verso l'alto sul tuo riquadro per tassa del comandante e veleno; scorri verso destra quando subisci danni da un comandante.</p>
   </div>
@@ -1128,31 +1125,6 @@ document.addEventListener('pointerup',keepAwake,true);
 document.addEventListener('visibilitychange',keepAwake);
 
 document.getElementById('account').onclick=()=>{menu.classList.remove('open');window.mtgAccount&&window.mtgAccount()};
-document.getElementById('restore').onclick=()=>{
-  menu.classList.remove('open');
-  ngCard.innerHTML=`<h2>Ripristina copia</h2><p class="note">Incolla qui il testo di una "Copia di sicurezza" (anche quella fatta nella versione su Claude). Mazzi e partite vengono aggiunti all'archivio del gruppo; quelli con lo stesso nome vengono sostituiti.</p>
-    <textarea id="rsT" style="min-height:160px;width:100%;border-radius:10px;background:#171a20;color:var(--ink);border:1px solid var(--line);font:12px ui-monospace,monospace;padding:8px"></textarea>
-    <div class="btns"><button class="pri" id="rsGo">Ripristina</button><button data-ng="close">Annulla</button></div><p class="warn" id="rsMsg" hidden></p>`;
-  ngDlg.classList.add('open');
-  document.getElementById('rsGo').onclick=async()=>{
-    const m=document.getElementById('rsMsg');m.hidden=false;
-    if(!db||!window.mtgRestore){m.textContent='Prima entra con Google: menu centrale → Account.';return}
-    try{m.textContent='Ripristino…';const r=await window.mtgRestore(document.getElementById('rsT').value);m.textContent=`Fatto: ${r.decks} mazzi e ${r.games} partite.`}
-    catch(e){m.textContent='Non riuscito: '+(e?.message||'testo non valido')}
-  };
-};
-
-// ---- backup: decks and games as text, to keep aside
-document.getElementById('backup').onclick=async()=>{
-  menu.classList.remove('open');
-  const data=JSON.stringify({app:'MTG Tracker',at:new Date().toLocaleString('it-IT'),mazzi:Object.values(DBD),partite:GAMES},null,1);
-  let ok=false;try{await navigator.clipboard.writeText(data);ok=true}catch(e){}
-  ngCard.innerHTML=`<h2>Copia di sicurezza</h2><p class="note">${ok?'Copiata negli appunti: incollala in una nota o in un messaggio a te stesso.':'Copia il testo qui sotto e incollalo in una nota o in un messaggio a te stesso.'} Contiene ${Object.keys(DBD).length} mazzi modificati e ${GAMES.length} partite. Per ripristinarla, mandala a Claude.</p>
-    <textarea readonly style="min-height:160px;width:100%;border-radius:10px;background:#171a20;color:var(--ink);border:1px solid var(--line);font:12px ui-monospace,monospace;padding:8px">${esc(data)}</textarea>
-    <div class="btns"><button class="pri" data-ng="close">Chiudi</button></div>`;
-  ngDlg.classList.add('open');
-};
-
 function start(d){S=load(d&&d.S);render()}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 start({});
