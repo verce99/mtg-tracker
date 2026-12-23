@@ -742,7 +742,7 @@ function toText(list){
 }
 let LV={id:null,edit:false,paste:false,q:'',list:null,timer:0};
 // a deck's links: Moxfield and ManaBox fields, plus the older single "link" sorted by its host
-function links(d){
+function links(d){return [];
   const ok=u=>/^https:\/\//.test(u||'')?u:'',old=ok(d.link);
   const mox=ok(d.linkMox)||(/moxfield/i.test(old)?old:''),mb=ok(d.linkMb)||(/manabox/i.test(old)?old:'');
   const other=old&&old!==mox&&old!==mb?old:'';
@@ -764,12 +764,7 @@ function drawList(){
     res=`<div class="res">${hits.map(c=>`<button data-add="${esc(c.en)}"><span>${esc(c.it||c.en)}${c.it&&c.it!==c.en?`<small style="display:block;font-size:12px;opacity:.5">${esc(c.en)}</small>`:''}</span><span class="mana">${manaHTML(c.cost)}</span></button>`).join('')||'<p class="lead" style="padding:10px">Nessuna carta trovata.</p>'}</div>`;
   }
   box.innerHTML=`<div class="tools">${links(d).map(([u,n])=>`<a class="link" href="${esc(u)}" target="_blank" rel="noopener">Apri su ${n} ↗</a>`).join('')}${db&&L.length?`<button data-tog aria-pressed="${LV.edit}">${LV.edit?'Fine modifiche':'Modifica lista'}</button>`:''}${db&&!L.length?`<button data-paste aria-pressed="${LV.paste}">Incolla lista</button>`:''}${L.length?`<button data-dstats="${esc(d.id)}" style="background:#f0a93a;color:#111">Statistiche del mazzo</button>`:''}<span class="lead" style="margin-left:auto">${total} carte${total&&total!==100?' · un Commander ne ha 100':''}</span></div>
-    ${db&&!L.length&&(!links(d).length||LV.links)?`<div class="form scard" style="text-align:left"><b>Collega il mazzo a ManaBox o Moxfield</b>
-      <label>Link ManaBox<input type="text" id="lkMb" inputmode="url" value="${esc(LV.mb??d.linkMb??'')}" placeholder="https://manabox.app/decks/..." autocomplete="off"></label>
-      <label>Link Moxfield<input type="text" id="lkMox" inputmode="url" value="${esc(LV.mox??d.linkMox??'')}" placeholder="https://moxfield.com/decks/..." autocomplete="off"></label>
-      <div class="btns"><button class="pri" data-savelinks>Salva link</button>${links(d).length?'<button data-links>Annulla</button>':''}</div><p class="warn" id="lkMsg" hidden></p></div>`:''}
-    ${d.syncErr&&!d.syncReq?`<p class="warn">Non sono riuscito a leggere il link: ${esc(d.syncErr)}. Controlla che il mazzo sia pubblico, oppure usa Incolla lista.</p>`:''}
-    ${links(d).length&&!L.length?`<p class="warn">Lista non ancora caricata: su ${links(d).map(x=>x[1]).join(' / ')} esporta il mazzo come testo e incollalo con Incolla lista.</p>`:''}
+    ${db&&!L.length&&!LV.paste?`<p class="warn">Lista non ancora caricata. Su ManaBox: mazzo → ⋮ → Esporta → Testo → Copia, poi tocca Incolla lista.</p>`:''}
     ${LV.paste?`<div class="form"><label>Incolla la lista testuale (da Moxfield, ManaBox, Arena…), una carta per riga${L.length?' · sostituisce la lista attuale':''}<textarea id="pasteT" spellcheck="false" style="min-height:220px" placeholder="1 Indoraptor, the Perfect Hybrid&#10;1 Sol Ring&#10;1 Command Tower&#10;..."></textarea></label><div class="btns"><button class="pri" data-show>Mostra lista</button>${L.length?'<button data-paste>Annulla</button>':''}</div></div>`:''}
     ${LV.edit?`<div class="srch"><input type="search" id="addQ" placeholder="Aggiungi carte (nome italiano o inglese)" value="${esc(LV.q)}" autocomplete="off">${res}</div>`:''}
     ${L.length?`<div class="dl">${sections}</div>`:LV.paste?'':`<p class="empty">Lista vuota.</p>`}`;
@@ -807,9 +802,9 @@ sbody.addEventListener('click',e=>{
 });
 
 function listView(d){
-  const L=parseList(d.lista),link=/^https:\/\//.test(d.link||'')?d.link:'';
+  const L=parseList(d.lista),link='';
   const host=link?(()=>{try{return new URL(link).hostname.replace(/^www\./,'')}catch(e){return''}})():'';
-  if(!L.rows.length&&!link)return '<p class="empty">Nessuna lista. Tocca "Modifica mazzo" per incollarla da Moxfield o ManaBox.</p>';
+  if(!L.rows.length&&!link)return '<p class="empty">Nessuna lista. Tocca "Modifica mazzo" per incollarla.</p>';
   return `${link?`<div class="btns"><a class="link" href="${esc(link)}" target="_blank" rel="noopener">Apri su ${esc(host||'sito')} ↗</a></div>`:''}
     ${L.rows.length?`<p class="lead">${L.total} carte${L.total&&L.total!==100?' (un mazzo Commander ne ha 100)':''}</p><div class="list">${L.rows.map(r=>r.h?`<h5>${esc(r.h)}</h5>`:`<div><b>${r.n}</b><span>${esc(r.name)}</span></div>`).join('')}</div>`:''}`;
 }
@@ -828,8 +823,6 @@ function editView(){
     </div>
     <label>Nome<input type="text" id="eName" value="${esc(e.nome||'')}" placeholder="Nome del comandante" autocomplete="off"></label>
     <div><b style="font-size:14px">Tier</b><div class="seg" id="eTier" style="margin-top:6px">${['',...TIERS].map(t=>`<button data-tier="${t}" aria-pressed="${(e.tier||'')===t}">${t||'–'}</button>`).join('')}</div></div>
-    <label>Link Moxfield (facoltativo)<input type="text" id="eMox" inputmode="url" value="${esc(e.linkMox||'')}" placeholder="https://moxfield.com/decks/..." autocomplete="off"></label>
-    <label>Link ManaBox (facoltativo)<input type="text" id="eMb" inputmode="url" value="${esc(e.linkMb||'')}" placeholder="https://manabox.app/decks/..." autocomplete="off"></label>
     <label>Lista del mazzo<textarea id="eList" spellcheck="false" placeholder="Incolla qui la lista esportata da Moxfield o ManaBox, una carta per riga:&#10;1 Sol Ring&#10;1 Command Tower&#10;...">${esc(e.lista||'')}</textarea><small id="eCount" style="font-weight:500;opacity:.7"></small></label>
     ${e.isNew?'':`<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="eHide" ${e.hidden?'checked':''} style="width:22px;height:22px"> Nascondi dalla scelta del mazzo (le statistiche restano)</label>`}
     <div class="btns"><button class="pri" id="eSave">Salva</button>${e.isNew?'':'<button class="del" id="eDel">Elimina mazzo</button>'}</div>
@@ -843,8 +836,6 @@ function wireEdit(){
   if($('eHide'))$('eHide').onchange=ev=>e.hidden=ev.target.checked;
   const cnt=()=>{const n=parseList(e.lista).total;$('eCount').textContent=n?n+' carte':''};cnt();
   $('eList').oninput=ev=>{e.lista=ev.target.value;cnt()};
-  $('eMox').oninput=ev=>e.linkMox=ev.target.value.trim();
-  $('eMb').oninput=ev=>e.linkMb=ev.target.value.trim();
   if($('eFocus'))$('eFocus').onclick=ev=>{const r=ev.currentTarget.getBoundingClientRect();e.fuoco=[Math.round((ev.clientX-r.left)/r.width*100),Math.round((ev.clientY-r.top)/r.height*100)];const i=ev.currentTarget.querySelector('i');i.style.left=e.fuoco[0]+'%';i.style.top=e.fuoco[1]+'%'};
   const upload=async f=>{
     const bm=await createImageBitmap(f),k=Math.min(1,800/Math.max(bm.width,bm.height));
