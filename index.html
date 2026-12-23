@@ -173,7 +173,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .rk .pw{font:700 28px/1 'Barlow Condensed';text-align:right}
 .rk .pw small{font:500 12px Barlow;opacity:.6}
 .tier{display:inline-grid;place-items:center;min-width:1.6em;height:1.6em;border-radius:6px;background:#2b303b;font:700 14px/1 'Barlow Condensed';padding:0 .3em;margin-right:4px}
-.tier.A{background:#b23a48}.tier.B{background:#b07d1e}.tier.C{background:#2f6690}.tier.D{background:#3a7d44}
+.tier.tS{background:#e0b43a;color:#111}.tier.tAp{background:#b23a48}.tier.tA{background:#c8662e}.tier.tB{background:#2f6690}.tier.tC{background:#3a7d44}
+.tierset{display:flex;gap:6px;margin:10px 0 4px;align-items:center}.tierset span{font:600 13px/1 Barlow,sans-serif;color:var(--mut,#9aa0aa);margin-right:4px}.tierset button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line,#333);background:#1b1f27;color:var(--ink,#eee);font:700 18px/1 'Barlow Condensed',sans-serif}.tierset button[aria-pressed=true]{background:var(--ink,#f2efe8);color:#111}
 .flag{color:#ffd58a;font-weight:600}
 .bar{height:8px;border-radius:4px;background:#2b303b;position:relative;overflow:hidden;margin-top:4px}
 .bar i{position:absolute;inset:0 auto 0 0;background:#f4f1ea;border-radius:4px}
@@ -552,13 +553,15 @@ setInterval(()=>{
 },5500);
 // ================= Games, ratings and statistics =================
 const LKEY='segnavita-partite-v1';      // games kept on this phone when the shared database is not reachable
-const TIERS=['A','B','C','D'];
-const T0={A:1800,B:1650,C:1500,D:1350}; // starting strength of each tier
+const TIERS=['S','A+','A','B','C'];
+const tcls=t=>({S:'tS','A+':'tAp',A:'tA',B:'tB',C:'tC'})[t]||'';
+const trank=t=>{const i=TIERS.indexOf(t);return i<0?99:i};
+const T0={S:1850,'A+':1725,A:1600,B:1475,C:1350}; // starting strength of each tier
 const MIN=8;                            // games before the app suggests a tier change
 const fmtDate=t=>new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'});
 const pct=x=>Math.round(x*100)+'%';
-const tierOf=r=>r>=1725?'A':r>=1575?'B':r>=1425?'C':'D';
-const tierTag=t=>`<span class="tier ${t||''}">${t||'–'}</span>`;
+const tierOf=r=>r>=1787?'S':r>=1662?'A+':r>=1537?'A':r>=1412?'B':'C';
+const tierTag=t=>`<span class="tier ${tcls(t)}">${TIERS.includes(t)?t:'–'}</span>`;
 
 // Strength of each deck, fitted on ALL recorded games at once (order does not matter):
 // a Bradley-Terry model on the Elo scale with a prior from the declared tier.
@@ -665,6 +668,7 @@ function deckView(st,id){
   const mine=GAMES.filter(g=>g.decks.includes(id)).sort((a,b)=>b.at-a.at).slice(0,10);
   return `<div class="btns"><button data-back>← ${view.t==='decks'?'Mazzi':'Classifica'}</button><button data-edit="${esc(id)}">Modifica mazzo</button></div>
   <div class="hero"><img src="${esc(d.img)}" alt="" style="object-position:${+d.fuoco[0]}% ${+d.fuoco[1]}%"><div><h3>${esc(d.nome)}</h3>${tierTag(d.tier)} ${suggest(d,x)}</div></div>
+  ${db?`<div class="tierset"><span>Tier</span>${TIERS.map(t=>`<button data-settier="${t}" aria-pressed="${d.tier===t}">${t}</button>`).join('')}</div>`:''}
   <div class="nums"><div><b>${x.games}</b><small>partite</small></div><div><b>${x.wins}</b><small>vittorie</small></div><div><b>${x.games?pct(x.wins/x.games):'–'}</b><small>vinte (attese ${x.games?pct(x.exp/x.games):'–'})</small></div><div><b>${x.pw}</b><small>forza (${Math.round(x.r)} ±${Math.round(2*x.RD)})</small></div></div>
   <h4 class="sec">Contro ogni tier</h4>${tierTable(x)}
   <h4 class="sec">Contro gli altri mazzi</h4>
@@ -688,8 +692,8 @@ function gamesView(){
   return L.length?`<p class="lead">${L.length} partite registrate. Elimina quelle salvate per errore: classifica e statistiche si ricalcolano da sole.</p>${L.map(gameCard).join('')}`:'<p class="empty">Nessuna partita registrata. Quando resta un solo giocatore in vita, sul suo riquadro compare Victory con il pulsante Segna win.</p>';
 }
 function decksView(){
-  return `<p class="lead">Ogni immagine è un mazzo: chi la sceglie come sfondo sta giocando quel mazzo. Tocca un mazzo per vedere statistiche e lista; da lì "Modifica mazzo" cambia nome, tier, inquadratura, lista o lo nasconde.</p>
-  <div class="grid">${assets&&db?`<button data-new><span class="add">+</span>Nuovo mazzo</button>`:''}${(()=>{const st=compute();return DECKS.map(d=>`<button data-deck="${esc(d.id)}" class="cc ${d.hidden?'hid':''}"><img src="${esc(d.img)}" alt="" style="object-position:${+d.fuoco[0]}% ${+d.fuoco[1]}%"><span class="ct">${tierTag(d.tier)}</span><span class="cp">${st[d.id]?.games?st[d.id].pw:'—'}</span><span class="cn">${esc(d.nome)}${d.img2?' + partner':''}${d.hidden?' · nascosto':''}<small>${st[d.id]?.games?`${st[d.id].wins} su ${st[d.id].games} vinte`:'nessuna partita'}</small></span></button>`).join('')})()}</div>
+  return `<p class="lead">Ogni immagine è un mazzo: chi la sceglie come sfondo sta giocando quel mazzo. Tocca un mazzo per vedere statistiche e lista; da lì imposti il tier e con "Modifica mazzo" cambi nome, inquadratura, lista o lo nasconde.</p>
+  <div class="grid">${assets&&db?`<button data-new><span class="add">+</span>Nuovo mazzo</button>`:''}${(()=>{const st=compute();return [...DECKS].sort((a,b)=>trank(a.tier)-trank(b.tier)||a.nome.localeCompare(b.nome)).map(d=>`<button data-deck="${esc(d.id)}" class="cc ${d.hidden?'hid':''}"><img src="${esc(d.img)}" alt="" style="object-position:${+d.fuoco[0]}% ${+d.fuoco[1]}%"><span class="ct">${tierTag(d.tier)}</span><span class="cp">${st[d.id]?.games?st[d.id].pw:'—'}</span><span class="cn">${esc(d.nome)}${d.img2?' + partner':''}${d.hidden?' · nascosto':''}<small>${st[d.id]?.games?`${st[d.id].wins} su ${st[d.id].games} vinte`:'nessuna partita'}</small></span></button>`).join('')})()}</div>
   ${db&&!assets?'<p class="lead">Per aggiungere mazzi con immagini nuove serve il permesso di modifica dell\'app.</p>':''}`;
 }
 // ---- deck lists: pasted text from Moxfield / ManaBox / Arena exports
@@ -880,6 +884,11 @@ function wireEdit(){
   };
 }
 sbody.addEventListener('click',async e=>{
+  const ts=e.target.closest('[data-settier]');
+  if(ts){const d=D(view.deck);if(!d)return;const nt=d.tier===ts.dataset.settier?null:ts.dataset.settier;const old=d.tier;
+    DBD[d.id]={...(DBD[d.id]||{}),...d,tier:nt};DECKS=allDecks();drawStats();
+    try{await saveDeck({...d,tier:nt})}catch(err){DBD[d.id]={...DBD[d.id],tier:old};DECKS=allDecks();drawStats();alert('Tier non salvato: '+(err?.message||'errore'))}
+    return}
   const t=e.target.closest('[data-deck],[data-back],[data-edit],[data-new],[data-cancel],[data-delgame]');if(!t)return;
   if(t.dataset.deck){view={t:view.t,deck:t.dataset.deck,edit:null};drawStats();sbody.scrollTop=0}
   else if(t.hasAttribute('data-back')){view={t:view.t,deck:null,edit:null};drawStats()}
